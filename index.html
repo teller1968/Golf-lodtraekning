@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123d2b">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Golf Lodtrækning">
+<title>Golf Lodtrækning</title>
+<style>
+:root{--green:#123d2b;--green2:#1d6545;--lime:#d7ed9b;--paper:#f4f6ef;--ink:#17231c;--muted:#69756d;--line:#e1e7dd;--white:#fff}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:linear-gradient(145deg,#123d2b,#1d6545);color:white;padding:calc(18px + env(safe-area-inset-top)) 20px 24px;border-radius:0 0 25px 25px}
+.top{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:15px;background:#ffffff20;display:grid;place-items:center;font-size:25px}
+h1{font-size:23px;margin:0;font-weight:800;letter-spacing:-.4px} header p{margin:5px 0 0;color:#d5e5d9;font-size:13px}
+main{max-width:620px;margin:0 auto;padding:18px 15px 40px}
+.tabs{display:flex;gap:7px;background:#e8ede4;padding:5px;border-radius:14px;margin-bottom:16px}
+.tab{flex:1;border:0;background:transparent;padding:11px 8px;border-radius:10px;font-weight:700;color:#5e6b62;font-size:13px}
+.tab.active{background:white;color:var(--green);box-shadow:0 2px 8px #183d2b12}
+.panel{display:none}.panel.active{display:block}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:14px;box-shadow:0 4px 16px #163c2410}
+.cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+h2{font-size:17px;margin:0;letter-spacing:-.2px}.sub{color:var(--muted);font-size:13px;margin:5px 0 0}
+.pill{background:#edf4e8;color:var(--green);border-radius:20px;padding:5px 9px;font-size:12px;font-weight:750}
+.addrow{display:flex;gap:8px}.field{min-width:0;flex:1;border:1px solid #dce4da;border-radius:12px;padding:13px 12px;font-size:16px;background:#fbfcfa;outline:none}.field:focus{border-color:var(--green2);box-shadow:0 0 0 3px #1d65451a}
+button{font:inherit;cursor:pointer}.primary{border:0;background:var(--green);color:white;padding:13px 16px;border-radius:12px;font-weight:750}.primary:active{transform:scale(.98)}
+.secondary{border:1px solid var(--line);background:white;color:var(--green);padding:10px 12px;border-radius:11px;font-weight:700}
+.danger{border:0;background:#fff0ee;color:#a33b2d;padding:8px 10px;border-radius:9px;font-size:12px;font-weight:700}
+.playerlist{margin-top:12px;display:flex;flex-direction:column;gap:7px}.player{display:flex;align-items:center;gap:10px;padding:10px 11px;background:#f8faf6;border:1px solid #edf1e9;border-radius:12px}
+.player label{flex:1;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px;min-width:0}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--green2);flex-shrink:0}
+.playername{overflow-wrap:anywhere}
+.empty{padding:22px 10px;text-align:center;color:var(--muted);font-size:14px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.settingrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.settingrow:first-of-type{border-top:0}.settingrow strong{font-size:14px}.settingrow small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.segment{display:flex;background:#eef2eb;padding:4px;border-radius:11px;gap:3px}.segment button{border:0;background:transparent;padding:8px 13px;border-radius:8px;color:#58665c;font-weight:750}.segment button.selected{background:white;color:var(--green);box-shadow:0 1px 5px #0001}
+.drawbtn{width:100%;padding:16px;font-size:16px;margin-top:10px}
+.note{font-size:12px;line-height:1.45;color:var(--muted);margin:10px 2px 0}
+.warning{display:none;background:#fff5df;color:#78551a;border:1px solid #f1dfb8;padding:12px;border-radius:12px;font-size:13px;line-height:1.4;margin-top:12px}
+.results{display:none;margin-top:15px}.results.show{display:block}
+.resulthead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.teamgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{background:#f8faf6;border:1px solid #e4ebdf;border-radius:14px;padding:13px}
+.teamtitle{font-size:12px;color:var(--green2);font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px}
+.member{font-size:14px;padding:7px 0;border-top:1px solid #e9eee5;font-weight:600}.member:first-of-type{border-top:0}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#172d20;color:white;padding:12px 17px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 6px 25px #0003;max-width:90%;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;color:#8a958c;font-size:11px;padding:12px}
+@media(max-width:380px){.teamgrid{grid-template-columns:1fr}.tab{font-size:12px;padding:10px 5px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="logo">⛳</div><div><h1>Golf Lodtrækning</h1><p>Retfærdig og tilfældig holdfordeling</p></div></div></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="draw">Lodtrækning</button>
+<button class="tab" data-tab="players">Spillere</button>
+</div>
+<section class="panel active" id="draw">
+<div class="card">
+<div class="cardhead"><div><h2>Vælg spillere</h2><p class="sub">Markér dem, der skal med i dagens lodtrækning.</p></div><span class="pill" id="selectedCount">0 valgt</span></div>
+<div class="actions"><button class="secondary" id="selectAll">Vælg alle</button><button class="secondary" id="clearAll">Fravælg alle</button></div>
+<div class="playerlist" id="selectionList"><div class="empty">Tilføj først spillere under fanen Spillere.</div></div>
+</div>
+<div class="card">
+<div class="cardhead"><div><h2>Holdfordeling</h2><p class="sub">Appen forsøger altid at få så mange 4-mandshold som muligt.</p></div></div>
+<div class="settingrow"><div><strong>Holdstørrelse</strong><small>Foretrukken holdstørrelse</small></div><div class="segment"><button class="selected" id="size4">4</button><button id="size3">3</button></div></div>
+<button class="primary drawbtn" id="drawButton">⛳ Træk lod om holdene</button>
+<div class="warning" id="warning"></div>
+<div class="note">Standard er 4 spillere pr. hold. Hvis det ikke går op, fordeles spillerne på hold med 3 og 4. Ved 5, 6 eller 7 spillere kan reglen ikke opfyldes; appen beder dig derfor vælge flere eller færre spillere.</div>
+<div class="results" id="results">
+<div class="resulthead"><h2>De udtrukne hold</h2><button class="secondary" id="copyResult">Kopiér</button></div>
+<div class="teamgrid" id="teamGrid"></div>
+<button class="secondary" style="width:100%;margin-top:10px" id="redraw">Træk lod igen</button>
+</div>
+</div>
+</section>
+<section class="panel" id="players">
+<div class="card">
+<div class="cardhead"><div><h2>Spillerkartotek</h2><p class="sub">Navnene gemmes på denne iPhone.</p></div><span class="pill" id="totalCount">0 spillere</span></div>
+<div class="addrow"><input class="field" id="newName" type="text" maxlength="40" placeholder="Indtast spillernavn"><button class="primary" id="addPlayer">Tilføj</button></div>
+<div class="playerlist" id="playerList"><div class="empty">Der er endnu ikke gemt nogen spillere.</div></div>
+</div>
+</section>
+<footer>Golf Lodtrækning · Dine spillernavne gemmes lokalt på enheden</footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='golf-lodtraekning-players-v1';
+let players=[];
+let selected=new Set();
+let preferred=4;
+let lastTeams=[];
+try{players=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(players))players=[];}catch(e){players=[];}
+selected=new Set(players.map(p=>p.id));
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(players));}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2100);}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ $('totalCount').textContent=players.length+' spillere';
+ $('selectedCount').textContent=selected.size+' valgt';
+ $('playerList').innerHTML=players.length?players.map(p=>`<div class="player"><span class="playername" style="flex:1">${escapeHtml(p.name)}</span><button class="danger" data-delete="${p.id}">Slet</button></div>`).join(''):'<div class="empty">Der er endnu ikke gemt nogen spillere.</div>';
+ $('selectionList').innerHTML=players.length?players.map(p=>`<div class="player"><label><input type="checkbox" data-select="${p.id}" ${selected.has(p.id)?'checked':''}><span class="playername">${escapeHtml(p.name)}</span></label></div>`).join(''):'<div class="empty">Tilføj først spillere under fanen Spillere.</div>';
+ $('playerList').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const id=b.dataset.delete;players=players.filter(p=>p.id!==id);selected.delete(id);save();hideResults();render();});
+ $('selectionList').querySelectorAll('[data-select]').forEach(c=>c.onchange=()=>{c.checked?selected.add(c.dataset.select):selected.delete(c.dataset.select);$('selectedCount').textContent=selected.size+' valgt';hideResults();});
+}
+function hideResults(){$('results').classList.remove('show');$('warning').style.display='none';}
+function add(){
+ const name=$('newName').value.trim();if(!name){toast('Skriv et navn først.');return;}
+ if(players.some(p=>p.name.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){toast('Navnet findes allerede.');return;}
+ const p={id:(Date.now()+Math.random()).toString(36),name};players.push(p);selected.add(p.id);save();$('newName').value='';render();toast(name+' er tilføjet.');
+}
+$('addPlayer').onclick=add;$('newName').addEventListener('keydown',e=>{if(e.key==='Enter')add();});
+$('selectAll').onclick=()=>{selected=new Set(players.map(p=>p.id));render();hideResults();};
+$('clearAll').onclick=()=>{selected.clear();render();hideResults();};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===t.dataset.tab));});
+function setSize(n){preferred=n;$('size4').classList.toggle('selected',n===4);$('size3').classList.toggle('selected',n===3);hideResults();}
+$('size4').onclick=()=>setSize(4);$('size3').onclick=()=>setSize(3);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeTeams(){
+ const people=shuffle(players.filter(p=>selected.has(p.id)).map(p=>p.name));
+ const n=people.length;
+ if(n<3)return {error:'Du skal vælge mindst 3 spillere.'};
+ let sizes=[];
+ if(preferred===3){
+   let teams=Math.ceil(n/3);
+   while(teams>0 && (n<teams*3 || n>teams*4))teams--;
+   if(!teams)return {error:'Antallet kan ikke fordeles i hold med 3 eller 4.'};
+   sizes=Array(teams).fill(3);let extra=n-teams*3;
+   for(let i=0;i<extra;i++)sizes[i]++;
+ }else{
+   let teams=Math.ceil(n/4);
+   if(n<teams*3)return {error:'Det kan ikke lade sig gøre med '+n+' spillere. Vælg mindst 8 spillere, eller justér antallet til 3 eller 4 pr. hold.'};
+   sizes=Array(teams).fill(4);let deficit=teams*4-n;
+   for(let i=0;i<deficit;i++)sizes[sizes.length-1-i]=3;
+ }
+ let at=0;const teams=sizes.map((s,i)=>({name:'Hold '+(i+1),players:people.slice(at,at+=s)}));
+ return {teams};
+}
+function draw(){
+ const r=makeTeams();if(r.error){$('warning').textContent=r.error;$('warning').style.display='block';$('results').classList.remove('show');return;}
+ lastTeams=r.teams;$('warning').style.display='none';
+ $('teamGrid').innerHTML=lastTeams.map(t=>`<div class="team"><div class="teamtitle">${t.name} · ${t.players.length} spillere</div>${t.players.map(p=>`<div class="member">${escapeHtml(p)}</div>`).join('')}</div>`).join('');
+ $('results').classList.add('show');
+}
+$('drawButton').onclick=draw;$('redraw').onclick=draw;
+$('copyResult').onclick=async()=>{
+ const txt=lastTeams.map(t=>t.name+' ('+t.players.length+')\n'+t.players.map(p=>'• '+p).join('\n')).join('\n\n');
+ try{await navigator.clipboard.writeText(txt);toast('Holdene er kopieret.');}catch(e){toast('Kopiering understøttes ikke her.');}
+};
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+</script>
+</body></html>
