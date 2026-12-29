@@ -31,7 +31,7 @@ button{font:inherit;cursor:pointer}.primary{border:0;background:var(--green);col
 .playerlist{margin-top:12px;display:flex;flex-direction:column;gap:7px}.player{display:flex;align-items:center;gap:10px;padding:10px 11px;background:#f8faf6;border:1px solid #edf1e9;border-radius:12px}
 .player label{flex:1;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px;min-width:0}
 input[type=checkbox]{width:19px;height:19px;accent-color:var(--green2);flex-shrink:0}
-.playername{overflow-wrap:anywhere}
+.playername{overflow-wrap:anywhere}.lastball-setting{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--green2);white-space:nowrap}
 .empty{padding:22px 10px;text-align:center;color:var(--muted);font-size:14px}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .settingrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -85,7 +85,7 @@ footer{text-align:center;color:#8a958c;font-size:11px;padding:12px}
 </section>
 <section class="panel" id="players">
 <div class="card">
-<div class="cardhead"><div><h2>Spillerkartotek</h2><p class="sub">Navnene gemmes på denne iPhone.</p></div><span class="pill" id="totalCount">0 spillere</span></div>
+<div class="cardhead"><div><h2>Spillerkartotek</h2><p class="sub">Navnene gemmes på denne iPhone. Markér spillere, der skal i sidste bold.</p></div><span class="pill" id="totalCount">0 spillere</span></div>
 <div class="addrow"><input class="field" id="newName" type="text" maxlength="40" placeholder="Spillernavn"><input class="field" id="newPhone" type="tel" inputmode="tel" maxlength="25" placeholder="Mobilnummer"><button class="primary" id="addPlayer">Tilføj</button></div>
 <div class="playerlist" id="playerList"><div class="empty">Der er endnu ikke gemt nogen spillere.</div></div>
 </div>
@@ -109,10 +109,11 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function render(){
  $('totalCount').textContent=players.length+' spillere';
  $('selectedCount').textContent=selected.size+' valgt';
- $('playerList').innerHTML=players.length?players.map(p=>`<div class="player" style="flex-wrap:wrap"><input class="field" style="flex:1;min-width:125px;padding:9px;font-size:14px" type="text" maxlength="40" aria-label="Spillernavn" data-name="${p.id}" value="${escapeHtml(p.name)}"><input class="field" style="flex:1;min-width:125px;padding:9px;font-size:14px" type="tel" inputmode="tel" placeholder="Mobilnummer" aria-label="Mobilnummer til ${escapeHtml(p.name)}" data-phone="${p.id}" value="${escapeHtml(p.phone||'')}"><button class="danger" data-delete="${p.id}">Slet</button></div>`).join(''):'<div class="empty">Der er endnu ikke gemt nogen spillere.</div>';
+ $('playerList').innerHTML=players.length?players.map(p=>`<div class="player" style="flex-wrap:wrap"><input class="field" style="flex:1;min-width:125px;padding:9px;font-size:14px" type="text" maxlength="40" aria-label="Spillernavn" data-name="${p.id}" value="${escapeHtml(p.name)}"><input class="field" style="flex:1;min-width:125px;padding:9px;font-size:14px" type="tel" inputmode="tel" placeholder="Mobilnummer" aria-label="Mobilnummer til ${escapeHtml(p.name)}" data-phone="${p.id}" value="${escapeHtml(p.phone||'')}"><label class="lastball-setting"><input type="checkbox" data-lastball="\${p.id}" \${p.lastBall?'checked':''}> Sidste bold</label><button class="danger" data-delete="${p.id}">Slet</button></div>`).join(''):'<div class="empty">Der er endnu ikke gemt nogen spillere.</div>';
  $('selectionList').innerHTML=players.length?players.map(p=>`<div class="player"><label><input type="checkbox" data-select="${p.id}" ${selected.has(p.id)?'checked':''}><span class="playername">${escapeHtml(p.name)}</span></label></div>`).join(''):'<div class="empty">Tilføj først spillere under fanen Spillere.</div>';
  $('playerList').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const id=b.dataset.delete;players=players.filter(p=>p.id!==id);selected.delete(id);recipientIds.delete(id);save();hideResults();render();});
  $('playerList').querySelectorAll('[data-phone]').forEach(input=>input.onchange=()=>{const p=players.find(x=>x.id===input.dataset.phone);if(p){p.phone=input.value.trim();if(!p.phone)recipientIds.delete(p.id);save();renderRecipients();}});
+ $('playerList').querySelectorAll('[data-lastball]').forEach(input=>input.onchange=()=>{const p=players.find(x=>x.id===input.dataset.lastball);if(p){p.lastBall=input.checked;save();hideResults();}});
  $('playerList').querySelectorAll('[data-name]').forEach(input=>input.onchange=()=>{const p=players.find(x=>x.id===input.dataset.name);const name=input.value.trim();if(!p)return;if(!name){input.value=p.name;toast('Spillernavnet må ikke være tomt.');return;}if(players.some(x=>x.id!==p.id&&x.name.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){input.value=p.name;toast('Navnet findes allerede.');return;}p.name=name;save();hideResults();render();});
  $('selectionList').querySelectorAll('[data-select]').forEach(c=>c.onchange=()=>{c.checked?selected.add(c.dataset.select):selected.delete(c.dataset.select);$('selectedCount').textContent=selected.size+' valgt';hideResults();});
  renderRecipients();
@@ -121,7 +122,7 @@ function hideResults(){$('results').classList.remove('show');$('warning').style.
 function add(){
  const name=$('newName').value.trim();if(!name){toast('Skriv et navn først.');return;}
  if(players.some(p=>p.name.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){toast('Navnet findes allerede.');return;}
- const phone=$('newPhone').value.trim();const p={id:(Date.now()+Math.random()).toString(36),name,phone};players.push(p);selected.add(p.id);save();$('newName').value='';$('newPhone').value='';render();toast(name+' er tilføjet.');
+ const phone=$('newPhone').value.trim();const p={id:(Date.now()+Math.random()).toString(36),name,phone,lastBall:false};players.push(p);selected.add(p.id);save();$('newName').value='';$('newPhone').value='';render();toast(name+' er tilføjet.');
 }
 $('addPlayer').onclick=add;$('newName').addEventListener('keydown',e=>{if(e.key==='Enter')add();});
 $('selectAll').onclick=()=>{selected=new Set(players.map(p=>p.id));render();hideResults();};
@@ -131,7 +132,7 @@ function setSize(n){preferred=n;$('size4').classList.toggle('selected',n===4);$(
 $('size4').onclick=()=>setSize(4);$('size3').onclick=()=>setSize(3);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function makeTeams(){
- const people=shuffle(players.filter(p=>selected.has(p.id)).map(p=>p.name));
+ const people=shuffle(players.filter(p=>selected.has(p.id)));
  const n=people.length;
  if(n<3)return {error:'Du skal vælge mindst 3 spillere.'};
  let sizes=[];
@@ -147,14 +148,22 @@ function makeTeams(){
    sizes=Array(teams).fill(4);let deficit=teams*4-n;
    for(let i=0;i<deficit;i++)sizes[sizes.length-1-i]=3;
  }
- sizes.sort((a,b)=>a-b); // Hold 1 skal altid have færrest spillere.
- let at=0;const teams=sizes.map((s,i)=>({name:'Hold '+(i+1),players:people.slice(at,at+=s)}));
+ sizes.sort((a,b)=>a-b);
+ const lastBall=people.filter(p=>p.lastBall);
+ const lastSize=sizes[sizes.length-1];
+ if(lastBall.length>lastSize)return {error:'Der er markeret '+lastBall.length+' spillere til sidste bold, men sidste hold har kun plads til '+lastSize+'. Fjern en eller flere markeringer.'};
+ const remaining=shuffle(people.filter(p=>!p.lastBall));
+ const teams=[];
+ let at=0;
+ sizes.slice(0,-1).forEach((size,i)=>teams.push({name:'Hold '+(i+1),players:remaining.slice(at,at+=size)}));
+ const finalPlayers=shuffle(lastBall).concat(remaining.slice(at));
+ teams.push({name:'Hold '+(teams.length+1),players:finalPlayers});
  return {teams};
 }
 function draw(){
  const r=makeTeams();if(r.error){$('warning').textContent=r.error;$('warning').style.display='block';$('results').classList.remove('show');return;}
  lastTeams=r.teams;recipientIds=new Set(players.filter(p=>selected.has(p.id)&&p.phone&&p.phone.trim()).map(p=>p.id));$('warning').style.display='none';
- $('teamGrid').innerHTML=lastTeams.map(t=>`<div class="team"><div class="teamtitle">${t.name} · ${t.players.length} spillere</div>${t.players.map(p=>`<div class="member">${escapeHtml(p)}</div>`).join('')}</div>`).join('');
+ $('teamGrid').innerHTML=lastTeams.map(t=>`<div class="team"><div class="teamtitle">${t.name} · ${t.players.length} spillere</div>${t.players.map(p=>`<div class="member">${escapeHtml(p.name)}</div>`).join('')}</div>`).join('');
  $('results').classList.add('show');renderRecipients();
 }
 $('drawButton').onclick=draw;$('redraw').onclick=draw;
@@ -167,13 +176,13 @@ $('sendSms').onclick=()=>{
  const recipients=players.filter(p=>recipientIds.has(p.id)&&p.phone&&p.phone.trim());
  if(!lastTeams.length){toast('Træk først lod om holdene.');return;}
  if(!recipients.length){toast('Vælg mindst én modtager med mobilnummer.');return;}
- const body='Golf-lodtrækning\n\n'+lastTeams.map(t=>t.name+' ( '+t.players.length+' spillere )\n'+t.players.map(p=>'• '+p).join('\n')).join('\n\n');
+ const body='Golf-lodtrækning\n\n'+lastTeams.map(t=>t.name+' ( '+t.players.length+' spillere )\n'+t.players.map(p=>'• '+p.name).join('\n')).join('\n\n');
  const numbers=recipients.map(p=>p.phone.replace(/[^+\d]/g,'')).filter(Boolean);
  if(!numbers.length){toast('Kontrollér modtagernes mobilnumre.');return;}
  window.location.href='sms:/open?addresses='+encodeURIComponent(numbers.join(','))+'&body='+encodeURIComponent(body);
 };
 $('copyResult').onclick=async()=>{
- const txt=lastTeams.map(t=>t.name+' ('+t.players.length+')\n'+t.players.map(p=>'• '+p).join('\n')).join('\n\n');
+ const txt=lastTeams.map(t=>t.name+' ('+t.players.length+')\n'+t.players.map(p=>'• '+p.name).join('\n')).join('\n\n');
  try{await navigator.clipboard.writeText(txt);toast('Holdene er kopieret.');}catch(e){toast('Kopiering understøttes ikke her.');}
 };
 render();
