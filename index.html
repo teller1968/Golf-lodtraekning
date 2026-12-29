@@ -69,7 +69,6 @@ footer{text-align:center;color:#8a958c;font-size:11px;padding:12px}
 <div class="resulthead"><h2>De udtrukne hold</h2><button class="secondary" id="copyResult">Kopiér</button></div>
 <div class="teamgrid" id="teamGrid"></div>
 <div id="pedroSection" style="display:none;background:#f8faf6;border:1px solid #e4ebdf;border-radius:14px;padding:14px;margin-top:12px"><h2>Pedro efter golfrunden</h2><p class="sub">Pedro trækkes separat blandt spillerne på den første 4-bold.</p><button class="primary" style="width:100%;margin-top:10px" id="drawPedro">Træk Pedro</button><div id="pedroResult" style="display:none;margin-top:12px;font-size:17px;font-weight:800;color:var(--green)"></div></div>
-<button class="secondary" style="width:100%;margin-top:10px" id="redraw">Træk lod igen</button>
 
 </div>
 </div>
@@ -135,11 +134,9 @@ function render(){
 }
 function startDrawCooldown(){
  $('drawButton').disabled=true;
- $('redraw').disabled=true;
  if(drawCooldownTimer)clearTimeout(drawCooldownTimer);
  drawCooldownTimer=setTimeout(()=>{
   $('drawButton').disabled=false;
-  $('redraw').disabled=false;
   drawCooldownTimer=null;
  },10000);
 }
@@ -186,7 +183,6 @@ function makeTeams(){
  return {teams};
 }
 function draw(){
- $('redraw').style.display='block';
  const r=makeTeams();if(r.error){$('warning').textContent=r.error;$('warning').style.display='block';$('results').classList.remove('show');return;}
  lastTeams=r.teams;recipientIds=new Set(players.filter(p=>selected.has(p.id)&&p.phone&&p.phone.trim()).map(p=>p.id));pedroPool=[];pedroDrawn=null;$('pedroResult').style.display='none';$('drawPedro').style.display='block';$('warning').style.display='none';
  $('teamGrid').innerHTML=lastTeams.map(t=>`<div class="team"><div class="teamtitle">${t.name} · ${t.players.length} spillere</div>${t.players.map(p=>`<div class="member">${escapeHtml(p.name)}</div>`).join('')}</div>`).join('');
@@ -196,8 +192,8 @@ function draw(){
  $('pedroSection').style.display=pedroPool.length?'block':'none';
  $('results').classList.add('show');renderRecipients();startDrawCooldown();
 }
-$('drawButton').onclick=draw;$('redraw').onclick=draw;
-$('drawPedro').onclick=()=>{if(!pedroPool.length||pedroDrawn)return;pedroDrawn=shuffle([...pedroPool])[0];$('pedroResult').textContent='Pedro er: '+pedroDrawn.name;$('pedroResult').style.display='block';$('drawPedro').style.display='none';$('redraw').style.display='none';};
+$('drawButton').onclick=draw;
+$('drawPedro').onclick=()=>{if(!pedroPool.length||pedroDrawn)return;pedroDrawn=shuffle([...pedroPool])[0];$('pedroResult').textContent='Pedro er: '+pedroDrawn.name;$('pedroResult').style.display='block';$('drawPedro').style.display='none';};
 function renderRecipients(){
  const withPhones=players.filter(p=>p.phone&&p.phone.trim());
  $('recipientList').innerHTML=withPhones.length?withPhones.map(p=>`<div class="player"><label><input type="checkbox" data-recipient="${p.id}" ${recipientIds.has(p.id)?'checked':''}><span class="playername">${escapeHtml(p.name)} <span style="color:var(--muted);font-weight:400">· ${escapeHtml(p.phone)}</span></span></label></div>`).join(''):'<div class="empty">Tilføj mobilnumre under fanen Spillere.</div>';
