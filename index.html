@@ -147,6 +147,7 @@ function makeTeams(){
    sizes=Array(teams).fill(4);let deficit=teams*4-n;
    for(let i=0;i<deficit;i++)sizes[sizes.length-1-i]=3;
  }
+ sizes.sort((a,b)=>a-b); // Hold 1 skal altid have færrest spillere.
  let at=0;const teams=sizes.map((s,i)=>({name:'Hold '+(i+1),players:people.slice(at,at+=s)}));
  return {teams};
 }
