@@ -82,6 +82,10 @@ footer{text-align:center;color:#8a958c;font-size:11px;padding:12px}
 <div class="playerlist" id="recipientList"><div class="empty">Tilføj mobilnumre under Spillere.</div></div>
 <button class="primary drawbtn" id="sendSms">✉️ Send SMS til valgte</button>
 </div>
+<div class="card">
+<div class="cardhead"><div><h2>Tidligere lodtrækninger</h2><p class="sub">Dine seneste lodtrækninger gemmes på denne iPhone.</p></div><button class="secondary" id="clearHistory">Ryd</button></div>
+<div id="historyList" class="playerlist"><div class="empty">Der er endnu ikke gemt nogen lodtrækninger.</div></div>
+</div>
 </section>
 <section class="panel" id="players">
 <div class="card">
@@ -96,6 +100,7 @@ footer{text-align:center;color:#8a958c;font-size:11px;padding:12px}
 <script>
 const KEY='golf-lodtraekning-players-v1';
 const DEFAULT_KEY='golf-lodtraekning-default-players-v1';
+const HISTORY_KEY='golf-lodtraekning-history-v1';
 const DEFAULT_PLAYERS=['Anders','Benjamin','Bjarne','Brandmand','Flipper','Jappe','Jakob','Kenneth','Kurt','Piet','Riis','Schlüter','Sortsø','Sten','Søren','Vagn'];
 let players=[];
 let selected=new Set();
@@ -105,6 +110,8 @@ let recipientIds=new Set();
 let pedroPool=[];
 let pedroDrawn=null;
 let drawCooldownTimer=null;
+let drawHistory=[];
+try{drawHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');if(!Array.isArray(drawHistory))drawHistory=[];}catch(e){drawHistory=[];}
 try{players=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(players))players=[];}catch(e){players=[];}
 if(!localStorage.getItem(DEFAULT_KEY)){
  const existing=new Set(players.map(p=>String(p.name||'').trim().toLocaleLowerCase('da-DK')));
@@ -118,6 +125,15 @@ localStorage.setItem(KEY,JSON.stringify(players));
 selected=new Set(players.map(p=>p.id));
 const $=id=>document.getElementById(id);
 function save(){localStorage.setItem(KEY,JSON.stringify(players));}
+function saveHistory(){localStorage.setItem(HISTORY_KEY,JSON.stringify(drawHistory));renderHistory();}
+function renderHistory(){
+ const el=$('historyList');if(!el)return;
+ el.innerHTML=drawHistory.length?drawHistory.map(item=>`<div class="player" style="display:block">
+ <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px"><strong style="font-size:13px">${escapeHtml(new Date(item.date).toLocaleString('da-DK',{dateStyle:'medium',timeStyle:'short'}))}</strong><span class="pill">${item.teams.reduce((n,t)=>n+t.players.length,0)} spillere</span></div>
+ ${item.teams.map(t=>`<div style="font-size:13px;margin-top:5px"><strong>${escapeHtml(t.name)}:</strong> ${t.players.map(escapeHtml).join(', ')}</div>`).join('')}
+ ${item.pedro?`<div style="font-size:13px;margin-top:7px;color:var(--green2);font-weight:750">Pedro: ${escapeHtml(item.pedro)}</div>`:''}
+ </div>`).join(''):'<div class="empty">Der er endnu ikke gemt nogen lodtrækninger.</div>';
+}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2100);}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(){
@@ -184,7 +200,9 @@ function makeTeams(){
 }
 function draw(){
  const r=makeTeams();if(r.error){$('warning').textContent=r.error;$('warning').style.display='block';$('results').classList.remove('show');return;}
- lastTeams=r.teams;recipientIds=new Set(players.filter(p=>selected.has(p.id)&&p.phone&&p.phone.trim()).map(p=>p.id));pedroPool=[];pedroDrawn=null;$('pedroResult').style.display='none';$('drawPedro').style.display='block';$('warning').style.display='none';
+ lastTeams=r.teams;recipientIds=new Set(players.filter(p=>selected.has(p.id)&&p.phone&&p.phone.trim()).map(p=>p.id));pedroPool=[];pedroDrawn=null;
+ const historyItem={id:(Date.now()+Math.random()).toString(36),date:new Date().toISOString(),teams:lastTeams.map(t=>({name:t.name,players:t.players.map(p=>p.name)})),pedro:null};
+ drawHistory.unshift(historyItem);drawHistory=drawHistory.slice(0,50);saveHistory();$('pedroResult').style.display='none';$('drawPedro').style.display='block';$('warning').style.display='none';
  $('teamGrid').innerHTML=lastTeams.map(t=>`<div class="team"><div class="teamtitle">${t.name} · ${t.players.length} spillere</div>${t.players.map(p=>`<div class="member">${escapeHtml(p.name)}</div>`).join('')}</div>`).join('');
  const hasThreePlayerTeam=lastTeams.some(t=>t.players.length===3);
  const firstFourBall=lastTeams.find(t=>t.players.length===4);
@@ -193,7 +211,7 @@ function draw(){
  $('results').classList.add('show');renderRecipients();startDrawCooldown();
 }
 $('drawButton').onclick=draw;
-$('drawPedro').onclick=()=>{if(!pedroPool.length||pedroDrawn)return;pedroDrawn=shuffle([...pedroPool])[0];$('pedroResult').textContent='Pedro er: '+pedroDrawn.name;$('pedroResult').style.display='block';$('drawPedro').style.display='none';};
+$('drawPedro').onclick=()=>{if(!pedroPool.length||pedroDrawn)return;pedroDrawn=shuffle([...pedroPool])[0];$('pedroResult').textContent='Pedro er: '+pedroDrawn.name;$('pedroResult').style.display='block';$('drawPedro').style.display='none';if(drawHistory.length){drawHistory[0].pedro=pedroDrawn.name;saveHistory();}};
 function renderRecipients(){
  const withPhones=players.filter(p=>p.phone&&p.phone.trim());
  $('recipientList').innerHTML=withPhones.length?withPhones.map(p=>`<div class="player"><label><input type="checkbox" data-recipient="${p.id}" ${recipientIds.has(p.id)?'checked':''}><span class="playername">${escapeHtml(p.name)} <span style="color:var(--muted);font-weight:400">· ${escapeHtml(p.phone)}</span></span></label></div>`).join(''):'<div class="empty">Tilføj mobilnumre under fanen Spillere.</div>';
@@ -212,7 +230,9 @@ $('copyResult').onclick=async()=>{
  const txt=lastTeams.map(t=>t.name+' ('+t.players.length+')\n'+t.players.map(p=>'• '+p.name).join('\n')).join('\n\n');
  try{await navigator.clipboard.writeText(txt);toast('Holdene er kopieret.');}catch(e){toast('Kopiering understøttes ikke her.');}
 };
+$('clearHistory').onclick=()=>{if(!drawHistory.length)return;if(!confirm('Vil du slette alle tidligere lodtrækninger?'))return;drawHistory=[];saveHistory();toast('Historikken er ryddet.');};
 render();
+renderHistory();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 </script>
 </body></html>
