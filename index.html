@@ -74,12 +74,13 @@ footer{text-align:center;color:#8a958c;font-size:11px;padding:12px}
 <div class="resulthead"><h2>De udtrukne hold</h2><button class="secondary" id="copyResult">Kopiér</button></div>
 <div class="teamgrid" id="teamGrid"></div>
 <button class="secondary" style="width:100%;margin-top:10px" id="redraw">Træk lod igen</button>
-<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:15px">
-<h2>Send lodtrækningen på SMS</h2><p class="sub">Vælg, hvem der skal modtage resultatet. Spillere uden mobilnummer vises ikke.</p>
+
+</div>
+</div>
+<div class="card">
+<h2>Send lodtrækningen på SMS</h2><p class="sub">Vælg modtagere med gemt mobilnummer. Resultatet skal trækkes, før SMS'en kan sendes.</p>
 <div class="playerlist" id="recipientList"><div class="empty">Tilføj mobilnumre under Spillere.</div></div>
 <button class="primary drawbtn" id="sendSms">✉️ Send SMS til valgte</button>
-</div>
-</div>
 </div>
 </section>
 <section class="panel" id="players">
@@ -108,11 +109,13 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function render(){
  $('totalCount').textContent=players.length+' spillere';
  $('selectedCount').textContent=selected.size+' valgt';
- $('playerList').innerHTML=players.length?players.map(p=>`<div class="player" style="flex-wrap:wrap"><span class="playername" style="flex:1;min-width:90px">${escapeHtml(p.name)}</span><input class="field" style="flex:1;min-width:125px;padding:9px;font-size:14px" type="tel" inputmode="tel" placeholder="Mobilnummer" aria-label="Mobilnummer til ${escapeHtml(p.name)}" data-phone="${p.id}" value="${escapeHtml(p.phone||'')}"><button class="danger" data-delete="${p.id}">Slet</button></div>`).join(''):'<div class="empty">Der er endnu ikke gemt nogen spillere.</div>';
+ $('playerList').innerHTML=players.length?players.map(p=>`<div class="player" style="flex-wrap:wrap"><input class="field" style="flex:1;min-width:125px;padding:9px;font-size:14px" type="text" maxlength="40" aria-label="Spillernavn" data-name="${p.id}" value="${escapeHtml(p.name)}"><input class="field" style="flex:1;min-width:125px;padding:9px;font-size:14px" type="tel" inputmode="tel" placeholder="Mobilnummer" aria-label="Mobilnummer til ${escapeHtml(p.name)}" data-phone="${p.id}" value="${escapeHtml(p.phone||'')}"><button class="danger" data-delete="${p.id}">Slet</button></div>`).join(''):'<div class="empty">Der er endnu ikke gemt nogen spillere.</div>';
  $('selectionList').innerHTML=players.length?players.map(p=>`<div class="player"><label><input type="checkbox" data-select="${p.id}" ${selected.has(p.id)?'checked':''}><span class="playername">${escapeHtml(p.name)}</span></label></div>`).join(''):'<div class="empty">Tilføj først spillere under fanen Spillere.</div>';
  $('playerList').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const id=b.dataset.delete;players=players.filter(p=>p.id!==id);selected.delete(id);recipientIds.delete(id);save();hideResults();render();});
- $('playerList').querySelectorAll('[data-phone]').forEach(input=>input.onchange=()=>{const p=players.find(x=>x.id===input.dataset.phone);if(p){p.phone=input.value.trim();save();renderRecipients();}});
+ $('playerList').querySelectorAll('[data-phone]').forEach(input=>input.onchange=()=>{const p=players.find(x=>x.id===input.dataset.phone);if(p){p.phone=input.value.trim();if(!p.phone)recipientIds.delete(p.id);save();renderRecipients();}});
+ $('playerList').querySelectorAll('[data-name]').forEach(input=>input.onchange=()=>{const p=players.find(x=>x.id===input.dataset.name);const name=input.value.trim();if(!p)return;if(!name){input.value=p.name;toast('Spillernavnet må ikke være tomt.');return;}if(players.some(x=>x.id!==p.id&&x.name.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){input.value=p.name;toast('Navnet findes allerede.');return;}p.name=name;save();hideResults();render();});
  $('selectionList').querySelectorAll('[data-select]').forEach(c=>c.onchange=()=>{c.checked?selected.add(c.dataset.select):selected.delete(c.dataset.select);$('selectedCount').textContent=selected.size+' valgt';hideResults();});
+ renderRecipients();
 }
 function hideResults(){$('results').classList.remove('show');$('warning').style.display='none';}
 function add(){
