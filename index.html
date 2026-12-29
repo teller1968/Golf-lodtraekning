@@ -73,6 +73,7 @@ footer{text-align:center;color:#8a958c;font-size:11px;padding:12px}
 <div class="results" id="results">
 <div class="resulthead"><h2>De udtrukne hold</h2><button class="secondary" id="copyResult">Kopiér</button></div>
 <div class="teamgrid" id="teamGrid"></div>
+<div id="pedroSection" style="display:none;background:#f8faf6;border:1px solid #e4ebdf;border-radius:14px;padding:14px;margin-top:12px"><h2>Pedro efter golfrunden</h2><p class="sub">Pedro trækkes separat blandt spillerne på den første 4-bold.</p><button class="primary" style="width:100%;margin-top:10px" id="drawPedro">Træk Pedro</button><div id="pedroResult" style="display:none;margin-top:12px;font-size:17px;font-weight:800;color:var(--green)"></div></div>
 <button class="secondary" style="width:100%;margin-top:10px" id="redraw">Træk lod igen</button>
 
 </div>
@@ -100,6 +101,8 @@ let selected=new Set();
 let preferred=4;
 let lastTeams=[];
 let recipientIds=new Set();
+let pedroPool=[];
+let pedroDrawn=null;
 try{players=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(players))players=[];}catch(e){players=[];}
 selected=new Set(players.map(p=>p.id));
 const $=id=>document.getElementById(id);
@@ -118,7 +121,7 @@ function render(){
  $('selectionList').querySelectorAll('[data-select]').forEach(c=>c.onchange=()=>{c.checked?selected.add(c.dataset.select):selected.delete(c.dataset.select);$('selectedCount').textContent=selected.size+' valgt';hideResults();});
  renderRecipients();
 }
-function hideResults(){$('results').classList.remove('show');$('warning').style.display='none';}
+function hideResults(){$('results').classList.remove('show');$('warning').style.display='none';pedroPool=[];pedroDrawn=null;$('pedroSection').style.display='none';$('pedroResult').style.display='none';$('drawPedro').style.display='block';}
 function add(){
  const name=$('newName').value.trim();if(!name){toast('Skriv et navn først.');return;}
  if(players.some(p=>p.name.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){toast('Navnet findes allerede.');return;}
@@ -162,11 +165,16 @@ function makeTeams(){
 }
 function draw(){
  const r=makeTeams();if(r.error){$('warning').textContent=r.error;$('warning').style.display='block';$('results').classList.remove('show');return;}
- lastTeams=r.teams;recipientIds=new Set(players.filter(p=>selected.has(p.id)&&p.phone&&p.phone.trim()).map(p=>p.id));$('warning').style.display='none';
+ lastTeams=r.teams;recipientIds=new Set(players.filter(p=>selected.has(p.id)&&p.phone&&p.phone.trim()).map(p=>p.id));pedroPool=[];pedroDrawn=null;$('pedroResult').style.display='none';$('drawPedro').style.display='block';$('warning').style.display='none';
  $('teamGrid').innerHTML=lastTeams.map(t=>`<div class="team"><div class="teamtitle">${t.name} · ${t.players.length} spillere</div>${t.players.map(p=>`<div class="member">${escapeHtml(p.name)}</div>`).join('')}</div>`).join('');
+ const hasThreePlayerTeam=lastTeams.some(t=>t.players.length===3);
+ const firstFourBall=lastTeams.find(t=>t.players.length===4);
+ pedroPool=hasThreePlayerTeam&&firstFourBall?[...firstFourBall.players]:[];
+ $('pedroSection').style.display=pedroPool.length?'block':'none';
  $('results').classList.add('show');renderRecipients();
 }
 $('drawButton').onclick=draw;$('redraw').onclick=draw;
+$('drawPedro').onclick=()=>{if(!pedroPool.length||pedroDrawn)return;pedroDrawn=shuffle([...pedroPool])[0];$('pedroResult').textContent='Pedro er: '+pedroDrawn.name;$('pedroResult').style.display='block';$('drawPedro').style.display='none';};
 function renderRecipients(){
  const withPhones=players.filter(p=>p.phone&&p.phone.trim());
  $('recipientList').innerHTML=withPhones.length?withPhones.map(p=>`<div class="player"><label><input type="checkbox" data-recipient="${p.id}" ${recipientIds.has(p.id)?'checked':''}><span class="playername">${escapeHtml(p.name)} <span style="color:var(--muted);font-weight:400">· ${escapeHtml(p.phone)}</span></span></label></div>`).join(''):'<div class="empty">Tilføj mobilnumre under fanen Spillere.</div>';
