@@ -97,7 +97,7 @@ footer{text-align:center;color:#8a958c;font-size:11px;padding:12px}
 <script>
 const KEY='golf-lodtraekning-players-v1';
 const DEFAULT_KEY='golf-lodtraekning-default-players-v1';
-const DEFAULT_PLAYERS=['Anders','Bjarne','Brandmand','Flipper','Jappe','Jakob','Kenneth','Kurt','Piet','Riis','Schlüter','Sortsø','Sten','Søren','Vagn'];
+const DEFAULT_PLAYERS=['Anders','Benjamin','Bjarne','Brandmand','Flipper','Jappe','Jakob','Kenneth','Kurt','Piet','Riis','Schlüter','Sortsø','Sten','Søren','Vagn'];
 let players=[];
 let selected=new Set();
 let preferred=4;
@@ -111,6 +111,7 @@ if(!localStorage.getItem(DEFAULT_KEY)){
  DEFAULT_PLAYERS.forEach(name=>{if(!existing.has(name.toLocaleLowerCase('da-DK')))players.push({id:(Date.now()+Math.random()).toString(36),name,phone:'',lastBall:false});});
  localStorage.setItem(DEFAULT_KEY,'1');
 }
+if(!players.some(p=>String(p.name||'').trim().toLocaleLowerCase('da-DK')==='benjamin'))players.push({id:(Date.now()+Math.random()).toString(36),name:'Benjamin',phone:'',lastBall:false});
 function sortPlayers(){players.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'da',{sensitivity:'base'}));}
 sortPlayers();
 localStorage.setItem(KEY,JSON.stringify(players));
