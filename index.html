@@ -163,8 +163,8 @@ $('sendSms').onclick=()=>{
  const recipients=players.filter(p=>recipientIds.has(p.id)&&p.phone&&p.phone.trim());
  if(!lastTeams.length){toast('Træk først lod om holdene.');return;}
  if(!recipients.length){toast('Vælg mindst én modtager med mobilnummer.');return;}
- const body='Golf-lodtrækning\\n\\n'+lastTeams.map(t=>t.name+' ( '+t.players.length+' spillere )\\n'+t.players.map(p=>'• '+p).join('\\n')).join('\\n\\n');
- const numbers=recipients.map(p=>p.phone.replace(/[^+\\d]/g,'')).filter(Boolean);
+ const body='Golf-lodtrækning\n\n'+lastTeams.map(t=>t.name+' ( '+t.players.length+' spillere )\n'+t.players.map(p=>'• '+p).join('\n')).join('\n\n');
+ const numbers=recipients.map(p=>p.phone.replace(/[^+\d]/g,'')).filter(Boolean);
  if(!numbers.length){toast('Kontrollér modtagernes mobilnumre.');return;}
  window.location.href='sms:/open?addresses='+encodeURIComponent(numbers.join(','))+'&body='+encodeURIComponent(body);
 };
