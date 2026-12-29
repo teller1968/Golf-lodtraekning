@@ -25,7 +25,7 @@ main{max-width:620px;margin:0 auto;padding:18px 15px 40px}
 h2{font-size:17px;margin:0;letter-spacing:-.2px}.sub{color:var(--muted);font-size:13px;margin:5px 0 0}
 .pill{background:#edf4e8;color:var(--green);border-radius:20px;padding:5px 9px;font-size:12px;font-weight:750}
 .addrow{display:flex;gap:8px}.field{min-width:0;flex:1;border:1px solid #dce4da;border-radius:12px;padding:13px 12px;font-size:16px;background:#fbfcfa;outline:none}.field:focus{border-color:var(--green2);box-shadow:0 0 0 3px #1d65451a}
-button{font:inherit;cursor:pointer}.primary{border:0;background:var(--green);color:white;padding:13px 16px;border-radius:12px;font-weight:750}.primary:active{transform:scale(.98)}
+button{font:inherit;cursor:pointer}.primary{border:0;background:var(--green);color:white;padding:13px 16px;border-radius:12px;font-weight:750}.primary:active{transform:scale(.98)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .secondary{border:1px solid var(--line);background:white;color:var(--green);padding:10px 12px;border-radius:11px;font-weight:700}
 .danger{border:0;background:#fff0ee;color:#a33b2d;padding:8px 10px;border-radius:9px;font-size:12px;font-weight:700}
 .playerlist{margin-top:12px;display:flex;flex-direction:column;gap:7px}.player{display:flex;align-items:center;gap:10px;padding:10px 11px;background:#f8faf6;border:1px solid #edf1e9;border-radius:12px}
@@ -105,6 +105,7 @@ let lastTeams=[];
 let recipientIds=new Set();
 let pedroPool=[];
 let pedroDrawn=null;
+let drawCooldownTimer=null;
 try{players=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(players))players=[];}catch(e){players=[];}
 if(!localStorage.getItem(DEFAULT_KEY)){
  const existing=new Set(players.map(p=>String(p.name||'').trim().toLocaleLowerCase('da-DK')));
@@ -131,6 +132,16 @@ function render(){
  $('playerList').querySelectorAll('[data-name]').forEach(input=>input.onchange=()=>{const p=players.find(x=>x.id===input.dataset.name);const name=input.value.trim();if(!p)return;if(!name){input.value=p.name;toast('Spillernavnet må ikke være tomt.');return;}if(players.some(x=>x.id!==p.id&&x.name.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){input.value=p.name;toast('Navnet findes allerede.');return;}p.name=name;sortPlayers();save();hideResults();render();});
  $('selectionList').querySelectorAll('[data-select]').forEach(c=>c.onchange=()=>{c.checked?selected.add(c.dataset.select):selected.delete(c.dataset.select);$('selectedCount').textContent=selected.size+' valgt';hideResults();});
  renderRecipients();
+}
+function startDrawCooldown(){
+ $('drawButton').disabled=true;
+ $('redraw').disabled=true;
+ if(drawCooldownTimer)clearTimeout(drawCooldownTimer);
+ drawCooldownTimer=setTimeout(()=>{
+  $('drawButton').disabled=false;
+  $('redraw').disabled=false;
+  drawCooldownTimer=null;
+ },10000);
 }
 function hideResults(){$('results').classList.remove('show');$('warning').style.display='none';pedroPool=[];pedroDrawn=null;$('pedroSection').style.display='none';$('pedroResult').style.display='none';$('drawPedro').style.display='block';}
 function add(){
@@ -182,7 +193,7 @@ function draw(){
  const firstFourBall=lastTeams.find(t=>t.players.length===4);
  pedroPool=hasThreePlayerTeam&&firstFourBall?[...firstFourBall.players]:[];
  $('pedroSection').style.display=pedroPool.length?'block':'none';
- $('results').classList.add('show');renderRecipients();
+ $('results').classList.add('show');renderRecipients();startDrawCooldown();
 }
 $('drawButton').onclick=draw;$('redraw').onclick=draw;
 $('drawPedro').onclick=()=>{if(!pedroPool.length||pedroDrawn)return;pedroDrawn=shuffle([...pedroPool])[0];$('pedroResult').textContent='Pedro er: '+pedroDrawn.name;$('pedroResult').style.display='block';$('drawPedro').style.display='none';};
